@@ -1,0 +1,28 @@
+variables:
+  SSHUSER: "softwaredev"
+  SSHSERVER: "192.168.100.3"
+  SSHPASS: "Falah0918"
+  BASE_DIR: "/home/softwaredev/staging/ai-summarize-services"
+  BRANCH: "main"
+
+stages:
+  - deploy
+
+deploy_app:
+  stage: deploy
+  image: ringcentral/sshpass:latest
+  only:
+    - main
+  script:
+    - echo "Starting deployment to $SSHSERVER..."
+    - sshpass -p "$SSHPASS" ssh -o StrictHostKeyChecking=no "$SSHUSER@$SSHSERVER" "
+        cd $BASE_DIR || mkdir -p $BASE_DIR && cd $BASE_DIR;
+        if [ ! -d .git ]; then
+          git clone https://git.falahtech.com/rafaelrnz/ai-summarize-services.git .;
+        fi;
+        git fetch origin $BRANCH &&
+        git reset --hard origin/$BRANCH &&
+        git pull origin $BRANCH;
+        docker compose down || true;
+        docker compose up -d;
+      "
