@@ -1,35 +1,39 @@
 import whisper
+import torch
+import os
 from dotenv import load_dotenv
 from fastapi import HTTPException
-import os
 
 load_dotenv()
 
 WHISPER_MODEL = os.getenv("WHISPER_MODEL", "tiny")
-
 model = None
-current_device = "cpu"
 
-def set_device(use_gpu: bool):
-    global model, current_device
-    current_device = "cuda" if use_gpu else "cpu"
+def load_model():
+    global model
+    if model is not None:
+        return
+
+    if not torch.cuda.is_available():
+        raise HTTPException(status_code=500, detail="CUDA is not available on this machine.")
+
     try:
-        model = whisper.load_model(WHISPER_MODEL, device=current_device)
+        model = whisper.load_model(WHISPER_MODEL, device="cuda")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to load model on {current_device}: {str(e)}")
-
-set_device(False)
+        raise HTTPException(status_code=500, detail=f"Failed to load Whisper model on GPU: {str(e)}")
 
 def transcribe_audio(audio_path: str) -> str:
+    load_model()
     try:
         result = model.transcribe(audio_path)
-        return result['text']
+        return result["text"]
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Audio transcription error: {str(e)}")
 
 def transcribe_video(video_path: str) -> str:
+    load_model()
     try:
         result = model.transcribe(video_path)
-        return result['text']
+        return result["text"]
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Video transcription error: {str(e)}")

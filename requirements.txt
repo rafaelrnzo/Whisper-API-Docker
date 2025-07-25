@@ -5,3 +5,5 @@ openai-whisper
 ffmpeg-python
 easyocr
 pyMuPDF
+numpy
+torch

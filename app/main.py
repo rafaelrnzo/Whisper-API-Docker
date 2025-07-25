@@ -2,18 +2,10 @@ from fastapi import FastAPI, UploadFile, File, HTTPException, Request
 from fastapi.responses import JSONResponse
 import shutil, os
 
-from app.services.transcriber import transcribe_audio, transcribe_video, set_device
+from app.services.transcriber import transcribe_audio, transcribe_video
 from app.services.extract_ocr import extract_text_ocr
 
 app = FastAPI()
-
-@app.get("/use_gpu")
-async def toggle_gpu(gpu: bool):
-    try:
-        set_device(gpu)
-        return {"message": f"Model successfully switched to {'GPU' if gpu else 'CPU'}."}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to switch device: {str(e)}")
 
 @app.exception_handler(Exception)
 async def internal_exception_handler(request: Request, exc: Exception):
@@ -38,8 +30,6 @@ async def transcribe_audio_endpoint(file: UploadFile = File(...)):
     try:
         result = transcribe_audio(temp_path)
         return {"text": result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Audio transcription failed: {str(e)}")
     finally:
         cleanup_temp_file(temp_path)
 
@@ -49,8 +39,6 @@ async def transcribe_video_endpoint(file: UploadFile = File(...)):
     try:
         result = transcribe_video(temp_path)
         return {"text": result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Video transcription failed: {str(e)}")
     finally:
         cleanup_temp_file(temp_path)
 
@@ -60,7 +48,5 @@ async def extract_to_text(file: UploadFile = File(...)):
     try:
         result = extract_text_ocr(temp_path)
         return {"text": result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"OCR extraction failed: {str(e)}")
     finally:
         cleanup_temp_file(temp_path)
